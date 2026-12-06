@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: trips
+      POSTGRES_USER: trip
+      POSTGRES_PASSWORD: trip_dev
+    ports:
+      - "5435:5432"
+    volumes:
+      - trip_data:/var/lib/postgresql/data
+volumes:
+  trip_data:
