@@ -9,5 +9,16 @@ services:
       - "5435:5432"
     volumes:
       - trip_data:/var/lib/postgresql/data
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: trip
+      RABBITMQ_DEFAULT_PASS: trip_dev
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    volumes:
+      - rabbit_data:/var/lib/rabbitmq
 volumes:
   trip_data:
+  rabbit_data:

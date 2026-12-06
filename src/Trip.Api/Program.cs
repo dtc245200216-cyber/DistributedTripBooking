@@ -4,13 +4,16 @@ using System.Text.Json.Serialization;
 var builder=WebApplication.CreateBuilder(args);
 builder.Services.ConfigureHttpJsonOptions(o=>o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddDbContext<TripDb>(o=>o.UseNpgsql(builder.Configuration.GetConnectionString("TripDb") ?? throw new InvalidOperationException("Missing TripDb connection")));
+builder.Services.AddSingleton<TripPublisher>();
 var app=builder.Build();
 using(var scope=app.Services.CreateScope()) { await scope.ServiceProvider.GetRequiredService<TripDb>().Database.EnsureCreatedAsync(); }
 app.MapGet("/",()=> "Trip API");
-app.MapPost("/trips",async (CreateTrip input,TripDb db,ILogger<Program> log)=>{
+app.MapPost("/trips",async (CreateTrip input,TripDb db,TripPublisher publisher,ILogger<Program> log)=>{
  if(string.IsNullOrWhiteSpace(input.PickupLocation)||string.IsNullOrWhiteSpace(input.Destination)||!await db.Passengers.AnyAsync(p=>p.Id==input.UserId)) return Results.BadRequest("Invalid passenger or locations");
  var trip=new Trip{UserId=input.UserId,PickupLocation=input.PickupLocation.Trim(),Destination=input.Destination.Trim()};
- db.Trips.Add(trip); await db.SaveChangesAsync(); log.LogInformation("Created trip {TripId}",trip.Id); return Results.Created($"/trips/{trip.Id}",trip);
+ db.Trips.Add(trip); await db.SaveChangesAsync(); log.LogInformation("Created trip {TripId}",trip.Id);
+ try { await publisher.PublishAsync(trip.Id); } catch(Exception ex){ log.LogError(ex,"Trip {TripId} saved but publishing failed",trip.Id); return Results.Json(new {tripId=trip.Id,error="Trip saved; message broker unavailable"},statusCode:503); }
+ return Results.Created($"/trips/{trip.Id}",trip);
 });
 app.MapGet("/trips/{id:int}",async (int id,TripDb db)=> await db.Trips.FindAsync(id) is Trip t ? Results.Ok(t):Results.NotFound());
 app.MapGet("/users/{userId:int}/trips",async (int userId,TripDb db)=>Results.Ok(await db.Trips.AsNoTracking().Where(t=>t.UserId==userId).OrderByDescending(t=>t.CreatedAt).ToListAsync()));
