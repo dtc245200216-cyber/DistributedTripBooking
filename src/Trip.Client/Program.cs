@@ -1,1 +1,1 @@
-Console.WriteLine("Passenger Client: initial project");
+Console.WriteLine("Ứng dụng hành khách: đang phát triển");

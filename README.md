@@ -1,27 +1,25 @@
-# Distributed Trip Booking
+# Đề tài 17 – Hệ thống đặt chuyến xe và phân phối tài xế
 
-## Week 04 - Driver matching
-Prerequisites: .NET 10 SDK, Docker Desktop.
+## Tiến độ tuần 1–4
+- Tuần 1: Solution .NET 10, PostgreSQL, dữ liệu mẫu.
+- Tuần 2: 5 API REST.
+- Tuần 3: RabbitMQ, Publisher và Consumer.
+- Tuần 4: Ghép tài xế bằng transaction, khóa dòng và quét chuyến đang chờ.
 
-Run in PowerShell:
+## Khởi chạy
 ```powershell
 docker compose up -d
 dotnet build -c Release
 dotnet run --project src/Trip.Api
 ```
-In a second terminal:
+Mở PowerShell khác: `dotnet run --project src/Matching.Worker`.
+API: http://localhost:8087. RabbitMQ Management: http://localhost:15673 (trip / trip_dev, chỉ dùng phát triển cục bộ).
+
 ```powershell
-dotnet run --project src/Matching.Worker
-```
-In a third terminal:
-```powershell
-$body = @{userId=1;pickupLocation="ICTU";destination="Thai Nguyen"} | ConvertTo-Json
+$body = @{userId=1;pickupLocation='ICTU';destination='Thai Nguyen'} | ConvertTo-Json
 $t = Invoke-RestMethod http://localhost:8087/trips -Method Post -ContentType application/json -Body $body
 Start-Sleep -Seconds 4
 Invoke-RestMethod "http://localhost:8087/trips/$($t.id)"
 Invoke-RestMethod http://localhost:8087/drivers/available
-Invoke-RestMethod http://localhost:8087/users/1/trips
 ```
-Expected: first two trips get different drivers; subsequent trips remain Requested until a driver is released. Worker uses PostgreSQL row locks and periodic recovery of pending requests. RabbitMQ management: http://localhost:15673 (trip / trip_dev; development only).
-API also supports PATCH /trips/{id}/status with JSON {"status":"InProgress"}, {"status":"Completed"}, or {"status":"Cancelled"} subject to valid transitions.
-Database uses EnsureCreated for this preliminary version. Migration, full service Dockerfiles, SignalR, client and final resilience/testing remain future milestones. Build and runtime results have not yet been verified.
+Đã rà soát tĩnh, chưa xác nhận build hoặc chạy thực tế. Cơ sở dữ liệu hiện dùng EnsureCreated; Dockerfile toàn hệ thống và SignalR chưa hoàn thiện.
