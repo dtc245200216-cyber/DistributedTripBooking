@@ -45,6 +45,7 @@ public class MatchingWorker(IConfiguration config,ILogger<MatchingWorker> log,ID
  if(driver is null){await tx.CommitAsync(ct);return false;}
  driver.IsAvailable=false;trip.DriverId=driver.Id;trip.Status=TripStatus.Matched;trip.UpdatedAt=DateTime.UtcNow;
  await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);
- log.LogInformation("Đã ghép chuyến {TripId} với tài xế {DriverId}",trip.Id,driver.Id);return true;
+ var evt=TripLifecycle.Event(trip,TripStatus.Requested);
+ log.LogInformation("Sự kiện trạng thái {EventId}: chuyến {TripId}, {PreviousStatus} -> {Status}, tài xế {DriverId}",evt.EventId,evt.TripId,evt.PreviousStatus,evt.Status,evt.DriverId);return true;
  }
 }

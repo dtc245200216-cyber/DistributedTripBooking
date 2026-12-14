@@ -23,3 +23,19 @@ Invoke-RestMethod "http://localhost:8087/trips/$($t.id)"
 Invoke-RestMethod http://localhost:8087/drivers/available
 ```
 Đã rà soát tĩnh, chưa xác nhận build hoặc chạy thực tế. Cơ sở dữ liệu hiện dùng EnsureCreated; Dockerfile toàn hệ thống và SignalR chưa hoàn thiện.
+
+## Tuần 5 – Quản lý vòng đời chuyến xe
+- Requested → Matched (chỉ Worker thực hiện).
+- Matched → InProgress → Completed.
+- Requested hoặc Matched → Cancelled.
+- Completed và Cancelled là trạng thái kết thúc.
+- Hoàn thành hoặc hủy chuyến đã ghép sẽ giải phóng tài xế trong cùng transaction.
+- Worker kiểm tra lại chuyến Requested mỗi 3 giây khi kết nối broker hoạt động.
+- TripStatusChanged là hợp đồng sự kiện chung; tuần 5 tạo sự kiện và ghi log sau khi lưu thành công. Phát sự kiện qua RabbitMQ và SignalR thuộc tuần 6.
+
+### Kiểm thử tuần 5
+Chạy API và Worker trước, sử dụng cơ sở dữ liệu thử nghiệm riêng chưa có chuyến đang hoạt động:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/test-week05.ps1
+```
+Script kiểm tra hết tài xế, giải phóng tài xế, ghép chuyến chờ, hủy chuyến và từ chối trạng thái sai. Script chưa được chạy trong môi trường thực tế.
