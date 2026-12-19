@@ -5,7 +5,10 @@ var builder=WebApplication.CreateBuilder(args);
 builder.Services.ConfigureHttpJsonOptions(o=>o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 builder.Services.AddDbContext<TripDb>(o=>o.UseNpgsql(builder.Configuration.GetConnectionString("TripDb") ?? throw new InvalidOperationException("Thiếu chuỗi kết nối TripDb")));
 builder.Services.AddSingleton<TripPublisher>();
+builder.Services.AddSignalR().AddJsonProtocol(o=>o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddHostedService<StatusRelay>();
 var app=builder.Build();
+app.MapHub<TripHub>("/hubs/trips");
 using(var scope=app.Services.CreateScope()) { await scope.ServiceProvider.GetRequiredService<TripDb>().Database.EnsureCreatedAsync(); }
 app.MapGet("/",()=> "Trip API");
 app.MapPost("/trips",async (CreateTrip input,TripDb db,TripPublisher publisher,ILogger<Program> log)=>{
@@ -13,6 +16,7 @@ app.MapPost("/trips",async (CreateTrip input,TripDb db,TripPublisher publisher,I
  var trip=new Trip{UserId=input.UserId,PickupLocation=input.PickupLocation.Trim(),Destination=input.Destination.Trim()};
  db.Trips.Add(trip); await db.SaveChangesAsync(); log.LogInformation("Đã tạo chuyến xe {TripId}",trip.Id);
  var evt=TripLifecycle.Event(trip,null);
+ await PublishStatus(evt,app.Configuration,log);
  log.LogInformation("Sự kiện trạng thái {EventId}: chuyến {TripId}, {Status}",evt.EventId,evt.TripId,evt.Status);
  try { await publisher.PublishAsync(trip.Id); } catch(Exception ex){ log.LogError(ex,"Đã lưu chuyến {TripId}; Worker sẽ kiểm tra lại",trip.Id); }
  return Results.Created($"/trips/{trip.Id}",trip);
@@ -32,7 +36,12 @@ app.MapPatch("/trips/{id:int}/status",async(int id,UpdateStatus input,TripDb db,
  if(TripLifecycle.ReleasesDriver(t.Status)&&t.DriverId is int driverId){var driver=await db.Drivers.FindAsync(driverId);if(driver is not null)driver.IsAvailable=true;}
  await db.SaveChangesAsync();await tx.CommitAsync();
  var evt=TripLifecycle.Event(t,previous);
+ await PublishStatus(evt,app.Configuration,log);
  log.LogInformation("Sự kiện trạng thái {EventId}: chuyến {TripId}, {PreviousStatus} -> {Status}",evt.EventId,evt.TripId,evt.PreviousStatus,evt.Status);
  return Results.Ok(t);
 });
 app.Run();
+static async Task PublishStatus(TripStatusChanged evt,IConfiguration config,ILogger log) {
+ try { using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(5)); await StatusBus.PublishAsync(config["RabbitMQ:Uri"]!,evt,timeout.Token); }
+ catch(Exception ex) { log.LogWarning(ex,"Đã lưu trạng thái nhưng chưa gửi được thông báo"); }
+}

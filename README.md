@@ -22,7 +22,7 @@ Start-Sleep -Seconds 4
 Invoke-RestMethod "http://localhost:8087/trips/$($t.id)"
 Invoke-RestMethod http://localhost:8087/drivers/available
 ```
-Đã rà soát tĩnh, chưa xác nhận build hoặc chạy thực tế. Cơ sở dữ liệu hiện dùng EnsureCreated; Dockerfile toàn hệ thống và SignalR chưa hoàn thiện.
+Đã rà soát tĩnh, chưa xác nhận build hoặc chạy thực tế. Cơ sở dữ liệu hiện dùng EnsureCreated; Dockerfile toàn hệ thống chưa hoàn thiện.
 
 ## Tuần 5 – Quản lý vòng đời chuyến xe
 - Requested → Matched (chỉ Worker thực hiện).
@@ -39,3 +39,6 @@ Chạy API và Worker trước, sử dụng cơ sở dữ liệu thử nghiệm 
 powershell -ExecutionPolicy Bypass -File scripts/test-week05.ps1
 ```
 Script kiểm tra hết tài xế, giải phóng tài xế, ghép chuyến chờ, hủy chuyến và từ chối trạng thái sai. Script chưa được chạy trong môi trường thực tế.
+
+## Tuần 6 – Thông báo thời gian thực
+API và Worker phát TripStatusChanged sau khi lưu DB qua exchange fanout trip.status. API nhận sự kiện và chuyển tiếp qua SignalR /hubs/trips. Client gọi JoinTrip(id), nhận TripStatusChanged và gọi LeaveTrip(id) khi rời màn hình. Sau khi kết nối lại cần đăng ký nhóm và GET /trips/{id} để đồng bộ. Thông báo là best-effort, chưa có outbox hoặc xác thực nhóm; chỉ dùng môi trường học tập. Chưa chạy build thực tế.

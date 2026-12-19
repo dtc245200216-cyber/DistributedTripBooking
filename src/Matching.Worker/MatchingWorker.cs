@@ -46,6 +46,8 @@ public class MatchingWorker(IConfiguration config,ILogger<MatchingWorker> log,ID
  driver.IsAvailable=false;trip.DriverId=driver.Id;trip.Status=TripStatus.Matched;trip.UpdatedAt=DateTime.UtcNow;
  await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);
  var evt=TripLifecycle.Event(trip,TripStatus.Requested);
+ try { using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(5)); await StatusBus.PublishAsync(config["RabbitMQ:Uri"]!,evt,timeout.Token); }
+ catch(Exception ex){log.LogWarning(ex,"Đã ghép tài xế nhưng chưa gửi được thông báo");}
  log.LogInformation("Sự kiện trạng thái {EventId}: chuyến {TripId}, {PreviousStatus} -> {Status}, tài xế {DriverId}",evt.EventId,evt.TripId,evt.PreviousStatus,evt.Status,evt.DriverId);return true;
  }
 }
