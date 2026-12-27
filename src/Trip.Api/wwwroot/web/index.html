@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đi cùng Trip · Đặt chuyến xe</title>
+<link rel="stylesheet" href="/web/style.css">
+<script src="/web/app.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true">T</span><div>Đi cùng Trip<small>Hệ thống đặt chuyến xe</small></div></div><span class="connection" id="connection" role="status">Chưa chọn chuyến</span></header>
+<main>
+<section class="hero"><div><p class="eyebrow">ĐẶT XE & THEO DÕI</p><h1>Chuyến đi của bạn</h1><p>Đặt chuyến, tìm tài xế và theo dõi hành trình trong một nơi.</p></div><div class="metric"><strong id="availableCount">—</strong><span>Tài xế đang rảnh</span></div></section>
+<div class="layout">
+<section class="panel booking"><h2>Đặt chuyến mới</h2><form id="booking">
+<label for="passenger">Hành khách</label><select id="passenger" required disabled><option value="">Đang tải...</option></select>
+<label for="pickup">Điểm đón</label><input id="pickup" maxlength="250" placeholder="Ví dụ: ICTU" required>
+<label for="destination">Điểm đến</label><input id="destination" maxlength="250" placeholder="Ví dụ: Bến xe Thái Nguyên" required>
+<button id="bookButton" type="submit" disabled>Đặt chuyến xe</button>
+</form><p id="notice" class="notice" role="status" aria-live="polite"></p>
+<div class="drivers"><h3>Tài xế đang rảnh</h3><ul id="drivers"><li>Đang tải...</li></ul></div></section>
+<section class="panel history"><div class="section-head"><h2>Lịch sử chuyến xe</h2><button class="secondary" id="refresh" type="button">Làm mới</button></div><p id="historyError" class="notice" role="status"></p><div id="trips" class="trip-list"><p>Chọn hành khách để xem chuyến xe.</p></div></section>
+<section class="panel detail"><div class="section-head"><h2>Chi tiết chuyến</h2><span id="tripId" class="tag">Chưa chọn</span></div><div id="details"><p class="muted">Chọn một chuyến để xem trạng thái và theo dõi thông báo trực tiếp.</p></div><div id="actions" class="actions"></div><p id="detailNotice" class="notice" role="status"></p></section>
+</div>
+<footer>Demo học tập · Dữ liệu trực tiếp từ Trip API và PostgreSQL · Không có xác thực người dùng</footer>
+</main>
+</body>
+</html>

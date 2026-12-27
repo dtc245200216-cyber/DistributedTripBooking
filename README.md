@@ -42,3 +42,18 @@ Script kiểm tra hết tài xế, giải phóng tài xế, ghép chuyến chờ
 
 ## Tuần 6 – Thông báo thời gian thực
 API và Worker phát TripStatusChanged sau khi lưu DB qua exchange fanout trip.status. API nhận sự kiện và chuyển tiếp qua SignalR /hubs/trips. Client gọi JoinTrip(id), nhận TripStatusChanged và gọi LeaveTrip(id) khi rời màn hình. Sau khi kết nối lại cần đăng ký nhóm và GET /trips/{id} để đồng bộ. Thông báo là best-effort, chưa có outbox hoặc xác thực nhóm; chỉ dùng môi trường học tập. Chưa chạy build thực tế.
+
+## Tuần 7 – Giao diện Web đặt xe và theo dõi thời gian thực
+- Web tiếng Việt được phục vụ trực tiếp từ Trip.Api tại http://localhost:8087/web/index.html (trang gốc chuyển hướng đến đây).
+- Chọn hành khách từ PostgreSQL, tạo chuyến, xem lịch sử, xem số tài xế rảnh, bắt đầu, hoàn thành hoặc hủy chuyến theo quy tắc tuần 5.
+- Mỗi chuyến đang chọn đăng ký nhóm SignalR qua WebSocket (JSON protocol, không dùng CDN); khi nhận sự kiện hoặc kết nối lại, tải dữ liệu thật từ API. Đồng bộ dự phòng mỗi 5 giây.
+- Không có đăng nhập/phân quyền; chỉ chạy cục bộ với dữ liệu mẫu. Chưa có thanh toán hoặc bản đồ.
+
+### Kiểm thử tuần 7
+1. Chạy Docker Compose, Trip.Api và Matching.Worker theo hướng dẫn trên.
+2. Mở http://localhost:8087/; chọn hành khách, nhập điểm đón và điểm đến, bấm Đặt chuyến xe.
+3. Chọn chuyến vừa tạo; xác nhận trạng thái chuyển từ Requested sang Matched và có mã tài xế.
+4. Mở cùng chuyến ở hai tab; bắt đầu rồi hoàn thành chuyến ở tab đầu, kiểm tra tab còn lại tự cập nhật. Kiểm tra hủy chuyến đang chờ hoặc đã ghép.
+5. Tạm ngắt mạng WebSocket rồi kết nối lại; giao diện tải lại dữ liệu từ API. Không xóa dữ liệu đang sử dụng.
+
+Kiểm thử cú pháp JavaScript bằng Node.js; cần chạy lại kiểm thử tích hợp .NET 10, RabbitMQ, PostgreSQL và trình duyệt trên máy phát triển.

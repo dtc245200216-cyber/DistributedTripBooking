@@ -8,9 +8,11 @@ builder.Services.AddSingleton<TripPublisher>();
 builder.Services.AddSignalR().AddJsonProtocol(o=>o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddHostedService<StatusRelay>();
 var app=builder.Build();
+app.UseStaticFiles();
 app.MapHub<TripHub>("/hubs/trips");
 using(var scope=app.Services.CreateScope()) { await scope.ServiceProvider.GetRequiredService<TripDb>().Database.EnsureCreatedAsync(); }
-app.MapGet("/",()=> "Trip API");
+app.MapGet("/",()=> Results.Redirect("/web/index.html"));
+app.MapGet("/passengers",async (TripDb db)=>Results.Ok(await db.Passengers.AsNoTracking().OrderBy(p=>p.Id).Select(p=>new { p.Id,p.FullName }).ToListAsync()));
 app.MapPost("/trips",async (CreateTrip input,TripDb db,TripPublisher publisher,ILogger<Program> log)=>{
  if(string.IsNullOrWhiteSpace(input.PickupLocation)||string.IsNullOrWhiteSpace(input.Destination)||input.PickupLocation.Trim().Length>250||input.Destination.Trim().Length>250||string.Equals(input.PickupLocation.Trim(),input.Destination.Trim(),StringComparison.OrdinalIgnoreCase)||!await db.Passengers.AnyAsync(p=>p.Id==input.UserId)) return Results.BadRequest("Hành khách hoặc địa điểm không hợp lệ");
  var trip=new Trip{UserId=input.UserId,PickupLocation=input.PickupLocation.Trim(),Destination=input.Destination.Trim()};
