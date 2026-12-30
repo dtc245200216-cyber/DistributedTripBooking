@@ -6,19 +6,78 @@ services:
       POSTGRES_USER: trip
       POSTGRES_PASSWORD: trip_dev
     ports:
-      - "5435:5432"
+      - "127.0.0.1:${TRIP_DB_PORT:-5435}:5432"
     volumes:
       - trip_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "trip", "-d", "trips"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+
   rabbitmq:
     image: rabbitmq:4-management
     environment:
       RABBITMQ_DEFAULT_USER: trip
       RABBITMQ_DEFAULT_PASS: trip_dev
     ports:
-      - "5673:5672"
-      - "15673:15672"
+      - "127.0.0.1:${TRIP_AMQP_PORT:-5673}:5672"
+      - "127.0.0.1:${TRIP_RABBITMQ_UI_PORT:-15673}:15672"
     volumes:
       - rabbit_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  api:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: src/Trip.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Urls: http://0.0.0.0:8080
+      ConnectionStrings__TripDb: Host=db;Port=5432;Database=trips;Username=trip;Password=trip_dev
+      RabbitMQ__Uri: amqp://trip:trip_dev@rabbitmq:5672/
+    ports:
+      - "127.0.0.1:${TRIP_API_PORT:-8087}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "8", "http://127.0.0.1:8080/health/ready"]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+    restart: unless-stopped
+
+  worker:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: src/Matching.Worker/Dockerfile
+    environment:
+      DOTNET_ENVIRONMENT: Production
+      ConnectionStrings__TripDb: Host=db;Port=5432;Database=trips;Username=trip;Password=trip_dev
+      RabbitMQ__Uri: amqp://trip:trip_dev@rabbitmq:5672/
+    depends_on:
+      api:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   trip_data:
   rabbit_data:

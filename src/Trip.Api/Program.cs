@@ -12,6 +12,21 @@ app.UseStaticFiles();
 app.MapHub<TripHub>("/hubs/trips");
 using(var scope=app.Services.CreateScope()) { await scope.ServiceProvider.GetRequiredService<TripDb>().Database.EnsureCreatedAsync(); }
 app.MapGet("/",()=> Results.Redirect("/web/index.html"));
+app.MapGet("/health",()=>Results.Ok(new { service="Trip.Api", status="Healthy" }));
+app.MapGet("/health/ready", async (TripDb db, IConfiguration config, CancellationToken ct) => {
+ using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);
+ timeout.CancelAfter(TimeSpan.FromSeconds(5));
+ bool database=false, rabbitmq=false;
+ try { database=await db.Database.CanConnectAsync(timeout.Token); }
+ catch(Exception) when(!ct.IsCancellationRequested) { }
+ try {
+  var factory=new RabbitMQ.Client.ConnectionFactory { Uri=new Uri(config["RabbitMQ:Uri"] ?? throw new InvalidOperationException("Thiếu địa chỉ RabbitMQ")) };
+  await using var connection=await factory.CreateConnectionAsync(cancellationToken:timeout.Token);
+  rabbitmq=connection.IsOpen;
+ } catch(Exception) when(!ct.IsCancellationRequested) { }
+ bool ready=database && rabbitmq;
+ return Results.Json(new { service="Trip.Api", status=ready?"Healthy":"Unhealthy", database, rabbitmq }, statusCode:ready?200:503);
+});
 app.MapGet("/passengers",async (TripDb db)=>Results.Ok(await db.Passengers.AsNoTracking().OrderBy(p=>p.Id).Select(p=>new { p.Id,p.FullName }).ToListAsync()));
 app.MapPost("/trips",async (CreateTrip input,TripDb db,TripPublisher publisher,ILogger<Program> log)=>{
  if(string.IsNullOrWhiteSpace(input.PickupLocation)||string.IsNullOrWhiteSpace(input.Destination)||input.PickupLocation.Trim().Length>250||input.Destination.Trim().Length>250||string.Equals(input.PickupLocation.Trim(),input.Destination.Trim(),StringComparison.OrdinalIgnoreCase)||!await db.Passengers.AnyAsync(p=>p.Id==input.UserId)) return Results.BadRequest("Hành khách hoặc địa điểm không hợp lệ");
