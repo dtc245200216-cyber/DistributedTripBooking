@@ -1,4 +1,18 @@
-# Đề tài 17 – Hệ thống đặt chuyến xe và phân phối tài xế
+# HỆ THỐNG ĐẶT CHUYẾN XE VÀ PHÂN PHỐI TÀI XẾ
+
+## Thông tin sinh viên
+
+| Nội dung | Thông tin |
+|---|---|
+| Họ và tên | Nguyễn Hồng Ngọc |
+| Mã sinh viên | dtc245200216 |
+| Lớp | CNTT K23A |
+| Đề tài | 17 – Hệ thống đặt chuyến xe và phân phối tài xế |
+| Học phần | Phát triển ứng dụng phân tán |
+
+## Giới thiệu dự án
+
+DistributedTripBooking là hệ thống đặt chuyến xe phân tán, cho phép hành khách đặt xe, theo dõi trạng thái chuyến đi và được tự động phân phối tài xế đang rảnh. Hệ thống sử dụng ASP.NET Core Minimal API (.NET 10), PostgreSQL, RabbitMQ, SignalR, giao diện Web và Docker Compose để triển khai các thành phần.
 
 ## Tiến độ tuần 1–4
 - Tuần 1: Solution .NET 10, PostgreSQL, dữ liệu mẫu.
